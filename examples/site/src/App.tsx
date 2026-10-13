@@ -3,6 +3,7 @@ import { Faq } from './sections/Faq'
 import { Features } from './sections/Features'
 import { Header } from './sections/Header'
 import { Hero } from './sections/Hero'
+import { Options } from './sections/Options'
 import { QuickStart } from './sections/QuickStart'
 
 export function App() {
@@ -13,6 +14,7 @@ export function App() {
         <Hero />
         <Features />
         <QuickStart />
+        <Options />
         <Faq />
       </main>
     </div>

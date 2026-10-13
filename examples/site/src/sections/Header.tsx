@@ -20,6 +20,7 @@ export function Header() {
         <nav class="flex items-center gap-6 text-sm text-muted" aria-label={ t('navAria') }>
           <a href="#features" class="hidden whitespace-nowrap transition-colors hover:text-ink sm:inline">{ t('navFeatures') }</a>
           <a href="#quickstart" class="hidden whitespace-nowrap transition-colors hover:text-ink sm:inline">{ t('navQuickstart') }</a>
+          <a href="#options" class="hidden whitespace-nowrap transition-colors hover:text-ink sm:inline">{ t('navOptions') }</a>
           <a href="#faq" class="hidden whitespace-nowrap transition-colors hover:text-ink sm:inline">{ t('navFaq') }</a>
           <div role="radiogroup" aria-label={ t('langAria') } class="flex items-center rounded-full border border-line p-0.5">
             <For each={ LOCALES }>
