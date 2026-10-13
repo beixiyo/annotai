@@ -184,7 +184,7 @@ export function createActions(ctx: SessionContext): SessionActions {
     render()
   }
 
-  /** 复制前先等在途选择解析结束并固化当前草稿，再重新 resolve，把标注上下文刷新为当前源码；失败则保留旧上下文 */
+  /** 复制前先等在途选择解析结束并固化当前草稿，再重新 resolve 把标注上下文刷新为当前源码（失败则保留旧上下文），写入剪贴板；配置了 onCopy 钩子时再上报载荷 */
   async function copyMarkdown() {
     await pendingSelection
     commitDraft()
@@ -216,6 +216,22 @@ export function createActions(ctx: SessionContext): SessionActions {
       : annotationsToMarkdown(state.annotations, { ...state.fields, locale: normalized.locale })
     state.status = await writeClipboard(shadow, value) ? t('statusCopied') : t('statusCopyFailed')
     render()
+    // 构建端配置了 onCopy 钩子时上报复制载荷；失败只提示，不影响已完成的剪贴板写入
+    if (normalized.onCopy) await reportCopy(value)
+  }
+
+  /** 复制后把最终 Markdown 与全部标注上报给构建端 onCopy 钩子；失败在面板提示，细节输出到浏览器控制台 */
+  async function reportCopy(markdown: string) {
+    const { generation, signal } = copyRequests.begin()
+    try {
+      await request<{ ok: true }>(normalized, { action: 'copy', markdown, annotations: state.annotations, fields: state.fields }, signal)
+    }
+    catch (error) {
+      if (!copyRequests.isCurrent(generation) || isAbort(error)) return
+      console.error(error)
+      state.status = errorMessage(error, t)
+      render()
+    }
   }
 
   /** 服务端 409 指出了过期的源码 ID 时，返回指向对应标注组（面板序号从 1 起）的提示 */

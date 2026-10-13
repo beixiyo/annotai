@@ -54,6 +54,8 @@ export interface ClientConfig {
   hotKeys?: HotKey[]
   /** 界面与 Markdown 导出的语言。 @default 'en' */
   locale?: Locale
+  /** 构建端配置了 onCopy 钩子时由宿主置 true；客户端据此在复制后把载荷上报给源码服务 */
+  onCopy?: boolean
   /** 自定义复制内容；缺省导出内置 Markdown。函数在浏览器执行，须自包含（不引用闭包或 Node API） */
   formatCopy?: CopyFormatter
   /** 悬停元素时在其右侧显示源码预览；按住热键或打开面板时悬停触发。传对象可同时配置预览卡尺寸。 @default true */
@@ -72,7 +74,7 @@ export interface CopyContext {
 
 /** 面板视觉覆盖；未提供的键沿用内置主题（浅色/深色跟随系统） */
 export interface PanelTheme {
-  /** 选择模式下指针在页面上工作时面板的不透明度，范围 0~1；1 表示不淡出。 @default 0.4 */
+  /** 选择模式下指针在页面上工作时面板的不透明度，范围 0~1；1 表示不淡出。 @default 0.3 */
   dimOpacity?: number
   /**
    * 覆盖内置 CSS 自定义属性：键为 --sn-* 变量名（须含 -- 前缀），值原样写入工具根节点
@@ -88,6 +90,15 @@ export interface PanelTheme {
 
 /** 自定义剪贴板内容；返回值原样复制。不可 JSON 序列化，仅由 Vite 插件以源码内联传递 */
 export type CopyFormatter = (context: CopyContext) => string
+
+/** 复制事件上报给构建端钩子的载荷：最终复制内容与全部标注及字段开关 */
+export interface CopyPayload extends CopyContext {
+  /** 实际写入剪贴板的最终字符串；配置 formatCopy 时为其返回值 */
+  markdown: string
+}
+
+/** 复制后钩子：写入剪贴板后在构建工具进程（Node）执行，可自由使用 Node API；异步执行不阻塞浏览器，失败打印到构建进程控制台 */
+export type CopyHook = (payload: CopyPayload) => void | Promise<void>
 
 /** 一次捕获的元素与源码快照 */
 export interface CapturedTarget {

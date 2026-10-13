@@ -58,6 +58,7 @@ export function normalizeClientConfig(input: ClientConfig): NormalizedClientConf
     animation: input.animation ?? true,
     hoverPreview: normalizeHoverPreview(input.hoverPreview),
     locale: input.locale ?? defaultLocale,
+    onCopy: input.onCopy ?? false,
     theme: normalizeTheme(input.theme),
     formatCopy: input.formatCopy,
   }

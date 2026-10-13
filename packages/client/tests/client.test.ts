@@ -119,8 +119,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('mountAnnotai browser behavior', () => {
-  it('preserves the question caret when source context arrives and keeps field toggles controlled', async () => {
+describe('mountAnnotai 浏览器行为', () => {
+  it('源码上下文到达时保留问题输入光标，字段开关保持受控', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
     const target = externalTarget('pending')
@@ -158,7 +158,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(writeText.mock.calls[0][0]).not.toContain('位置：')
   })
 
-  it('keeps a typed question automatically when selecting the next element and copies both groups', async () => {
+  it('选择下一个元素时自动保留已输入的问题，并复制两组内容', async () => {
     const first = externalTarget('first', '保存')
     const second = externalTarget('second', '删除')
     const realFetch = globalThis.fetch.bind(globalThis)
@@ -205,7 +205,7 @@ describe('mountAnnotai browser behavior', () => {
     dispose()
   })
 
-  it('keeps the typed question while refining the selection with parent and child', async () => {
+  it('用父子层级细化选区时保留已输入的问题', async () => {
     const outer = document.createElement('div')
     outer.dataset.annotai = 'outer'
     const inner = document.createElement('button')
@@ -232,7 +232,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(panel().textContent).not.toContain('已保存')
   })
 
-  it('discards an unfinished draft but keeps a valid one when closing the panel', async () => {
+  it('关闭面板时丢弃未完成的草稿，保留有效草稿', async () => {
     const first = externalTarget('keep-close', '保留')
     const second = externalTarget('discard-me', '丢弃')
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => jsonResponse({ sources: [context('keep-close', 5), context('discard-me', 7)] }))
@@ -254,7 +254,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(panel().querySelector<HTMLTextAreaElement>('[aria-label="编辑第 1 组问题"]')!.value).toBe('关闭面板也不丢')
   })
 
-  it('selects elements that only carry a use-site path and jumps to the use site', async () => {
+  it('仅携带使用处路径的元素可被选中，并跳转到使用处', async () => {
     // 预构建组件库渲染的按钮：子树无定义处标记，DOM 只带使用处明文路径（列号与 mock 上下文一致以便按位置关联）
     const root = document.createElement('div')
     root.dataset.annotai = 'lib-root'
@@ -299,7 +299,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(bodies.find((body) => body.action === 'open')).toMatchObject({ usePath: '/workspace/src/App.tsx:10:5' })
   })
 
-  it('does not intercept marked business clicks after repeated dispose and remount cleanup', () => {
+  it('反复 dispose 并重新挂载清理后，不再拦截已标注的业务点击', () => {
     const business = document.createElement('button')
     business.dataset.annotai = 'business'
     let clicks = 0
@@ -372,7 +372,7 @@ describe('mountAnnotai browser behavior', () => {
     dispose()
   })
 
-  it('keeps page selection and native drag out of the launcher drag', async () => {
+  it('页面选中和原生拖拽不会被 launcher 拖拽劫持', async () => {
     const dispose = mount()
     const launcherButton = action('toggle-panel')
     const rect = launcherButton.getBoundingClientRect()
@@ -402,7 +402,7 @@ describe('mountAnnotai browser behavior', () => {
     dispose()
   })
 
-  it('applies theme dim opacity and css variables from config', async () => {
+  it('应用配置中的主题暗化透明度与 CSS 变量', async () => {
     const target = externalTarget('theme-1')
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => jsonResponse({ sources: [context('theme-1', 3)] }))
     const dispose = mount({
@@ -428,7 +428,7 @@ describe('mountAnnotai browser behavior', () => {
     dispose()
   })
 
-  it('applies default hot keys and context from a minimal config and keeps Alt+Shift away from editable controls', async () => {
+  it('最小配置下应用默认热键与上下文，可编辑控件不受 Alt+Shift 影响', async () => {
     const sourceButton = externalTarget('open')
     const editable = document.createElement('input')
     editable.dataset.annotai = 'editable'
@@ -464,7 +464,7 @@ describe('mountAnnotai browser behavior', () => {
     dispose()
   })
 
-  it('previews the jump target as a highlight while hot keys are held with the panel closed', async () => {
+  it('面板关闭时按住热键，以高亮预览跳转目标', async () => {
     const target = externalTarget('preview')
     const dispose = mount({ endpoint: '/__annotai', token: '', hoverPreview: false })
     const highlights = () => panel().querySelectorAll('.annotai-highlight')
@@ -487,7 +487,7 @@ describe('mountAnnotai browser behavior', () => {
     dispose()
   })
 
-  it('copies the formatter output when formatCopy is provided', async () => {
+  it('提供 formatCopy 时复制格式化后的输出', async () => {
     const target = externalTarget('format-copy')
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
@@ -506,7 +506,59 @@ describe('mountAnnotai browser behavior', () => {
     expect(writeText.mock.calls[0][0]).toBe('CUSTOM:1:false:换个颜色')
   })
 
-  it('renders the panel in English by default and exports English Markdown', async () => {
+  it('启用 onCopy 时向宿主钩子上报复制内容', async () => {
+    const target = externalTarget('copy-hook')
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    const calls: Array<Record<string, unknown>> = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+      calls.push(body)
+      return jsonResponse(body.action === 'copy' ? { ok: true } : { sources: [context('copy-hook', 8)] })
+    })
+    mount({ ...config(), onCopy: true })
+
+    click(action('toggle-panel'))
+    pointerClick(target)
+    await waitForTargets()
+    typeDraftQuestion('改一下')
+    click(action('copy-markdown'))
+    await waitFor(() => calls.some((call) => call.action === 'copy'))
+    const reported = calls.find((call) => call.action === 'copy')!
+    // 上报的 Markdown 与写入剪贴板的一致，标注携带解析后的源码上下文与字段开关
+    expect(reported.markdown).toBe(writeText.mock.calls[0][0])
+    expect(reported.fields).toEqual(config().context)
+    expect(reported.annotations).toEqual([
+      expect.objectContaining({
+        question: '改一下',
+        targets: [expect.objectContaining({ context: expect.objectContaining({ source: expect.objectContaining({ id: 'copy-hook' }) }) })],
+      }),
+    ])
+  })
+
+  it('未配置宿主钩子时不发送 copy 动作', async () => {
+    const target = externalTarget('copy-quiet')
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    const calls: Array<Record<string, unknown>> = []
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+      calls.push(body)
+      return jsonResponse({ sources: [context('copy-quiet', 8)] })
+    })
+    mount(config())
+
+    click(action('toggle-panel'))
+    pointerClick(target)
+    await waitForTargets()
+    typeDraftQuestion('安静复制')
+    click(action('copy-markdown'))
+    await waitFor(() => writeText.mock.calls.length === 1)
+    await settle()
+    expect(calls.every((call) => call.action === 'resolve')).toBe(true)
+  })
+
+  it('默认以英文渲染面板并导出英文 Markdown', async () => {
     const target = externalTarget('i18n-en')
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
@@ -528,7 +580,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(markdown).toContain('Location: `src/App.tsx:12:5`')
   })
 
-  it('shows a source preview card while selecting with the panel open, and hides it on leave', async () => {
+  it('面板打开时框选显示源码预览卡片，离开时隐藏', async () => {
     const target = externalTarget('hover-1')
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => jsonResponse({ sources: [context('hover-1', 12)] }))
     mount({ ...config(), hoverPreview: true })
@@ -552,7 +604,7 @@ describe('mountAnnotai browser behavior', () => {
     await waitFor(() => panel().querySelectorAll('.annotai-highlight').length === 0)
   })
 
-  it('skips the dwell delay for the hover preview while hot keys are held', async () => {
+  it('按住热键时悬浮预览跳过驻留延迟', async () => {
     const target = externalTarget('hover-2')
     let resolveFetch: (response: Response) => void = () => {}
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
@@ -574,7 +626,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(panel().querySelector('.annotai-hover-preview')!.textContent).toContain('src/App.tsx:7:5')
   })
 
-  it('keeps plain dwelling quiet while the panel is closed', async () => {
+  it('面板关闭时普通驻留不触发悬浮预览', async () => {
     const target = externalTarget('hover-quiet')
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => jsonResponse({ sources: [context('hover-quiet', 9)] }))
     mount()
@@ -585,7 +637,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('hides the hover preview entirely when explicitly disabled', async () => {
+  it('显式禁用时完全不显示悬浮预览', async () => {
     const target = externalTarget('hover-off')
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => jsonResponse({ sources: [context('hover-off', 3)] }))
     mount({ ...config(), hoverPreview: false })
@@ -597,7 +649,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it('applies the configured preview size and wraps long snippet lines instead of clipping', async () => {
+  it('应用配置的预览尺寸，超长代码行换行而不是裁剪', async () => {
     const target = externalTarget('hover-size')
     const longSnippet = Array.from(
       { length: 12 },
@@ -616,7 +668,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(code.scrollWidth).toBeLessThanOrEqual(code.clientWidth + 1)
   })
 
-  it('syntax-highlights preview lines and keeps multi-line tokens colored on every row', async () => {
+  it('预览行语法高亮，多行 token 每行保持颜色', async () => {
     const target = externalTarget('hover-hl')
     const snippet = ['/**', ' * 多行注释说明', ' */', 'const label = "text"'].join('\n')
     const record = context('hover-hl', 4)
@@ -639,7 +691,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(rows[3].querySelector('.token.string')).toBeTruthy()
   })
 
-  it('falls back to plain text for unknown file extensions', async () => {
+  it('未知文件扩展名回退为纯文本', async () => {
     const target = externalTarget('hover-plain')
     const record = context('hover-plain', 1, '/workspace/src/CHANGELOG')
     vi.spyOn(globalThis, 'fetch').mockImplementation(async () => jsonResponse({ sources: [record] }))
@@ -652,7 +704,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(code.textContent).toContain('data-annotai="hover-plain"')
   })
 
-  it('keeps the highlighted element row visible when the snippet exceeds the card height', async () => {
+  it('代码片段超出卡片高度时，高亮元素所在行保持可见', async () => {
     const target = externalTarget('hover-scroll')
     // 元素在第 25 行、片段从第 5 行起：高亮行在 41 行片段的第 20 行，超出 20 行可视高度
     const record = context('hover-scroll', 25)
@@ -673,7 +725,7 @@ describe('mountAnnotai browser behavior', () => {
     expect(rowRect.bottom).toBeLessThanOrEqual(codeRect.bottom + 1)
   })
 
-  it('never requests a hover preview for editable controls even with hot keys held', async () => {
+  it('按住热键时，可编辑控件也绝不请求悬浮预览', async () => {
     const input = document.createElement('input')
     input.dataset.annotai = 'editable-1'
     document.body.append(input)

@@ -30,7 +30,7 @@ import type { ClientConfig } from '@annotai/protocol'
 const config: ClientConfig = {
   endpoint: '/__annotai',
   token: '由源码服务生成的会话 token',
-  // 以下均可省略：animation 默认 true，hotKeys 默认 ['altKey', 'shiftKey']，hoverPreview 默认开启，context 默认开启位置/片段/类名/文本
+  // 以下均可省略：animation 默认 true，hotKeys 默认 ['altKey', 'shiftKey']，hoverPreview 默认开启，context 默认开启位置/片段/类名/文本，formatCopy 可自定义剪贴板内容（浏览器执行，须自包含）；onCopy 由 Vite 插件在配置复制钩子时置 true，直接挂载时无构建端钩子可上报
   animation: true,
   hotKeys: ['altKey', 'shiftKey'],
   hoverPreview: { width: 560, maxLines: 20 },

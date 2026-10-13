@@ -1,5 +1,5 @@
 /** Vite 宿主适配：开发转换、真实路径边界与模块索引生命周期 */
-import type { ClientConfig, ContextOptions, CopyFormatter, HotKey, HoverPreviewOptions, Locale, PanelTheme, SourceTransform } from '@annotai/protocol'
+import type { ClientConfig, ContextOptions, CopyFormatter, CopyHook, HotKey, HoverPreviewOptions, Locale, PanelTheme, SourceTransform } from '@annotai/protocol'
 import { readFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
 import type { Plugin } from 'vite'
@@ -113,6 +113,8 @@ export function annotate(options: AnnotaiOptions = {}): AnnotaiPlugin {
         projectRoot,
         readSource: (file) => snapshots.get(file),
         editor: options.editor,
+        onCopy: options.onCopy,
+        maxBodyBytes: options.maxBodyBytes,
         surroundingLines: options.surroundingLines,
       })
 
@@ -165,6 +167,7 @@ function clientConfig(token: string, options: AnnotaiOptions, base: string): Cli
     animation: options.animation,
     hoverPreview: options.hoverPreview,
     locale: options.locale,
+    onCopy: options.onCopy ? true : undefined,
     theme: options.theme,
   }
 }
@@ -192,10 +195,14 @@ export interface AnnotaiOptions {
   client?: boolean
   /** 是否启用浏览器交互动画；系统减少动态效果偏好优先。 @default true */
   animation?: boolean
-  /** 界面与 Markdown 导出的语言。 @default 'zh' */
+  /** 界面与 Markdown 导出的语言。 @default 'en' */
   locale?: Locale
   /** 自定义剪贴板内容：接收全部标注与字段开关，返回原样复制的字符串。函数以源码内联进浏览器，须自包含（不引用闭包或 Node API） */
   formatCopy?: CopyFormatter
+  /** 复制后回调：写入剪贴板后在构建进程（Node）收到最终 Markdown 与全部标注，可自由使用 Node API（如派发 agent）；异步执行不阻塞浏览器，失败打印到控制台 */
+  onCopy?: CopyHook
+  /** 单个请求允许的最大请求体（字节）；复制内容很大时调大。 @default 2097152 */
+  maxBodyBytes?: number
   /** 悬停元素时在其右侧显示源码预览；按住热键或打开面板时悬停触发。传对象可同时配置预览卡尺寸。 @default true */
   hoverPreview?: boolean | HoverPreviewOptions
   /** 面板视觉覆盖：淡出透明度（theme.dimOpacity）与任意 --sn-* CSS 变量（theme.vars）；纯数据，随配置内联进浏览器。 @default 内置主题 */

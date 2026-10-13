@@ -1,5 +1,5 @@
 /** 受宿主挂载的源码服务；接受索引 ID 与已登记的使用处明文位置，不接受任意文件路径 */
-import type { SourceContext, SourceRecord } from '@annotai/protocol'
+import type { ContextOptions, CopyHook, CopyPayload, SourceContext, SourceRecord } from '@annotai/protocol'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { readFileSync, realpathSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -10,7 +10,8 @@ import { parseSourceLocation } from '../core/source-location.js'
 import { createEditor } from '../editors/index.js'
 import type { EditorConfig } from '../editors/index.js'
 
-const MAX_BODY_BYTES = 128 * 1024
+/** 单个请求允许的最大请求体字节数；复制载荷是唯一可能变大的入口，需要更大时用 maxBodyBytes 调整 */
+const DEFAULT_MAX_BODY_BYTES = 2 * 1024 * 1024
 const MAX_IDS = 100
 const MAX_REF_CHARS = 512
 const MAX_SNIPPET_CHARS = 12_000
@@ -22,6 +23,10 @@ export interface SourceServiceOptions {
   projectRoot: string
   readSource: (file: string) => string | undefined
   editor?: EditorConfig
+  /** 复制后回调；收到载荷即响应，钩子异步执行，失败打印到控制台 */
+  onCopy?: CopyHook
+  /** 单个请求允许的最大请求体（字节）。 @default 2097152 */
+  maxBodyBytes?: number
   /** @default 4 */
   surroundingLines?: number
 }
@@ -40,6 +45,7 @@ export function createSourceService(options: SourceServiceOptions): SourceServic
   const projectRoot = resolveExistingPath(options.projectRoot)
   const token = randomBytes(32).toString('hex')
   const editor = createEditor(options.editor, { projectRoot, readSource: options.readSource })
+  const maxBodyBytes = normalizeMaxBodyBytes(options.maxBodyBytes)
   const surroundingLines = normalizeSurroundingLines(options.surroundingLines)
   let closed = false
 
@@ -88,7 +94,8 @@ export function createSourceService(options: SourceServiceOptions): SourceServic
       sendJson(response, 415, { error: 'json-required' })
       return
     }
-    const body = await readBody(request)
+
+    const body = await readBody(request, maxBodyBytes)
     let input: unknown
     try {
       input = JSON.parse(body)
@@ -97,10 +104,31 @@ export function createSourceService(options: SourceServiceOptions): SourceServic
       sendJson(response, 400, { error: 'invalid-json' })
       return
     }
-    if (!isRecord(input) || (input.action !== 'resolve' && input.action !== 'open')) {
+
+    if (!isRecord(input) || (input.action !== 'resolve' && input.action !== 'open' && input.action !== 'copy')) {
       sendJson(response, 400, { error: 'invalid-action' })
       return
     }
+    if (input.action === 'copy') {
+      if (!options.onCopy) {
+        sendJson(response, 400, { error: 'copy-hook-disabled' })
+        return
+      }
+      const { markdown, annotations, fields } = input
+      const invalid = typeof markdown !== 'string'
+        || !Array.isArray(annotations)
+        || annotations.some((annotation) => !isRecord(annotation))
+        || (fields !== undefined && !isRecord(fields))
+      if (invalid) {
+        sendJson(response, 400, { error: 'invalid-copy' })
+        return
+      }
+      // 收到即响应，钩子异步执行：长任务（如派发 agent 改代码）不阻塞浏览器
+      invokeCopyHook(options.onCopy, { markdown, annotations, fields: fields as ContextOptions })
+      sendJson(response, 200, { ok: true })
+      return
+    }
+
     if (input.action === 'resolve') {
       // ids 与 usePaths 均可缺省但不能同时为空；响应按「先 ids 段后 usePaths 段」拼接，段内各自去重保持请求顺序
       const ids = input.ids === undefined ? [] : input.ids
@@ -123,6 +151,7 @@ export function createSourceService(options: SourceServiceOptions): SourceServic
         }
         requestLines = value
       }
+
       // 全有或全无：任一引用过期即整体 409，客户端据此提示重新选择
       const sources: SourceContext[] = []
       for (const id of uniqueIds) {
@@ -149,16 +178,19 @@ export function createSourceService(options: SourceServiceOptions): SourceServic
       sendJson(response, 200, { sources })
       return
     }
+
     const hasId = typeof input.id === 'string'
     const hasUsePath = typeof input.usePath === 'string'
     if (!hasId && !hasUsePath) {
       sendJson(response, 400, { error: 'invalid-id' })
       return
     }
+
     if ((hasId && input.id.length > MAX_REF_CHARS) || (hasUsePath && input.usePath.length > MAX_REF_CHARS)) {
       sendJson(response, 400, { error: 'invalid-id' })
       return
     }
+
     const record = hasId
       ? options.index.resolveSource(input.id)
       : usePathRecord(input.usePath as string)
@@ -166,11 +198,13 @@ export function createSourceService(options: SourceServiceOptions): SourceServic
       sendJson(response, 404, { error: 'source-not-found' })
       return
     }
+
     const context = await resolveContext(record)
     if (!context) {
       sendJson(response, 409, { error: 'stale-source', id: hasId ? input.id : undefined })
       return
     }
+
     try {
       await editor.open({ file: context.source.file, line: record.start.line, column: record.start.column })
     }
@@ -196,11 +230,13 @@ export function createSourceService(options: SourceServiceOptions): SourceServic
     if (!safeFile) return undefined
     const source = readCurrentSource(safeFile)
     if (!source || !isCurrentPosition(source, record.start) || !isCurrentPosition(source, record.end)) return undefined
+
     const allLines = source.split(/\r?\n/)
     const startLine = Math.max(1, record.start.line - lines)
     const endLine = Math.min(allLines.length, record.start.line + lines)
     const rawSnippet = allLines.slice(startLine - 1, endLine).join('\n')
     const snippet = rawSnippet.length > MAX_SNIPPET_CHARS ? `${rawSnippet.slice(0, MAX_SNIPPET_CHARS)}\n…` : rawSnippet
+
     return {
       source: { ...record, file: safeFile },
       path: toProjectPath(projectRoot, safeFile),
@@ -218,10 +254,12 @@ export function createSourceService(options: SourceServiceOptions): SourceServic
     catch {
       return undefined
     }
+
     if (!roots.some((root) => isWithin(root, canonical))) return undefined
     try {
       if (!statSync(canonical).isFile()) return undefined
     }
+
     catch {
       return undefined
     }
@@ -253,6 +291,12 @@ function normalizeSurroundingLines(value: number | undefined) {
   return Math.min(value, 100)
 }
 
+function normalizeMaxBodyBytes(value: number | undefined) {
+  if (value === undefined) return DEFAULT_MAX_BODY_BYTES
+  if (!Number.isInteger(value) || value <= 0) throw new Error('maxBodyBytes must be a positive integer')
+  return value
+}
+
 function hasToken(header: string | string[] | undefined, expected: string) {
   const value = Array.isArray(header) ? header[0] : header
   if (!value?.startsWith('Bearer ')) return false
@@ -276,9 +320,9 @@ function sameOrigin(request: IncomingMessage) {
   }
 }
 
-async function readBody(request: IncomingMessage) {
+async function readBody(request: IncomingMessage, maxBytes: number) {
   const length = Number(request.headers['content-length'])
-  if (Number.isFinite(length) && length > MAX_BODY_BYTES) {
+  if (Number.isFinite(length) && length > maxBytes) {
     request.resume()
     throw new HttpError(413, 'body-too-large')
   }
@@ -289,7 +333,7 @@ async function readBody(request: IncomingMessage) {
     request.on('data', (chunk) => {
       const buffer = Buffer.from(chunk)
       size += buffer.length
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBytes) {
         tooLarge = true
         return
       }
@@ -318,6 +362,20 @@ function isRecord(value: unknown): value is Record<string, any> {
 
 function dedupe(ids: string[]) {
   return [...new Set(ids)]
+}
+
+/** 同步与异步失败都只打印到控制台；钩子是用户配置，失败不应影响复制流程与响应 */
+function invokeCopyHook(hook: CopyHook, payload: CopyPayload) {
+  try {
+    Promise.resolve(hook(payload)).catch(logCopyHookError)
+  }
+  catch (error) {
+    logCopyHookError(error)
+  }
+}
+
+function logCopyHookError(error: unknown) {
+  console.error('[annotai] onCopy hook failed:', error)
 }
 
 function isCurrentPosition(source: string, position: { line: number; column: number; offset: number }) {

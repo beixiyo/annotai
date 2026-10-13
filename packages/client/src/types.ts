@@ -33,7 +33,7 @@ export interface NormalizedHoverPreview {
 }
 
 /** 归一化后的配置：可选字段全部有值 */
-export interface NormalizedClientConfig extends Required<Pick<ClientConfig, 'endpoint' | 'token' | 'animation'>> {
+export interface NormalizedClientConfig extends Required<Pick<ClientConfig, 'endpoint' | 'token' | 'animation' | 'onCopy'>> {
   context: ContextOptions
   hotKeys: HotKey[]
   hoverPreview: NormalizedHoverPreview

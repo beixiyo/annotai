@@ -1,7 +1,9 @@
 /** 验证真实 React/Vite 管线的定位契约，避免只断言生成代码字符串 */
+import type { CopyPayload } from '@annotai/protocol'
 import { originalPositionFor, TraceMap } from '@jridgewell/trace-mapping'
 import react from '@vitejs/plugin-react'
 import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { createServer as createHttpServer, request as httpRequest } from 'node:http'
 import path from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -129,6 +131,67 @@ test('生产构建不包含开发定位标记', async () => {
       if (item.type === 'chunk') expect(item.code).not.toContain('data-annotai')
     }
   }
+})
+
+test('配置 onCopy 后引导模块开启上报，copy 请求经真实中间件到达钩子', async () => {
+  const root = await fixture()
+  const received: CopyPayload[] = []
+  const plugin = annotate({
+    onCopy: (payload) => {
+      received.push(payload)
+    },
+  })
+  const server = await createServer({ root, configFile: false, plugins: [plugin], server: { middlewareMode: true }, appType: 'custom' })
+  cleanups.push(() => server.close())
+
+  // 注入页面的引导脚本带上 onCopy: true，浏览器客户端据此上报复制载荷
+  const html = await server.transformIndexHtml('/', '<html><body></body></html>')
+  const src = /src="([^"]*annotai:bootstrap[^"]*)"/.exec(html)?.[1] ?? ''
+  expect(src).toContain('annotai:bootstrap')
+  // __x00__ 的 URL 反解码发生在 http 中间件层，transformRequest 需直接传虚拟模块 id
+  const bootstrap = await server.transformRequest('\0annotai:bootstrap')
+  expect(bootstrap?.code).toContain('"onCopy":true')
+  const token = /"token":"([0-9a-f]+)"/.exec(bootstrap?.code ?? '')?.[1]
+  expect(token).toBeTruthy()
+
+  // 经真实 Vite 中间件栈 POST copy，钩子收到完整载荷
+  const http = createHttpServer((request, response) => {
+    server.middlewares(request, response, () => {
+      response.statusCode = 404
+      response.end()
+    })
+  })
+  await new Promise<void>((resolve, reject) => {
+    http.once('error', reject)
+    http.listen(0, '127.0.0.1', resolve)
+  })
+  cleanups.push(() => new Promise<void>((resolve, reject) => http.close((error) => error ? reject(error) : resolve())))
+  const address = http.address()
+  if (!address || typeof address === 'string') throw new Error('HTTP server 未监听')
+
+  const fields = { sourceLocation: true, sourceSnippet: true, className: true, text: true, domPath: false }
+  const status = await new Promise<number>((resolve, reject) => {
+    const payload = JSON.stringify({ action: 'copy', markdown: '# MD', annotations: [], fields })
+    const request = httpRequest({
+      hostname: '127.0.0.1',
+      port: address.port,
+      method: 'POST',
+      path: '/__annotai',
+      headers: {
+        authorization: `Bearer ${token}`,
+        origin: `http://127.0.0.1:${address.port}`,
+        'content-type': 'application/json',
+        'content-length': Buffer.byteLength(payload),
+      },
+    }, (response) => {
+      response.resume()
+      response.once('end', () => resolve(response.statusCode ?? 0))
+    })
+    request.once('error', reject)
+    request.end(payload)
+  })
+  expect(status).toBe(200)
+  expect(received).toEqual([{ markdown: '# MD', annotations: [], fields }])
 })
 
 async function fixture() {

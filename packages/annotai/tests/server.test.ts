@@ -1,11 +1,11 @@
 /** 验证源码服务的 HTTP 鉴权、路径边界、快照一致性与真实请求协议 */
-import type { SourceRecord } from '@annotai/protocol'
+import type { CopyPayload, SourceRecord } from '@annotai/protocol'
 import { realpathSync } from 'node:fs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createServer as createHttpServer, request as httpRequest } from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { createSourceIndex } from '../src/core/source-index.js'
 import type { EditorTarget } from '../src/editors/index.js'
 import { createSourceService } from '../src/server/index.js'
@@ -41,7 +41,7 @@ test('真实 HTTP 请求解析索引 ID并返回源码上下文', async () => {
   expect(unauthorized.status).toBe(401)
   const crossOrigin = await post(address.port, service.token, { action: 'resolve', ids: [record.id] }, 'http://attacker.test')
   expect(crossOrigin.status).toBe(403)
-  const oversized = await post(address.port, service.token, { action: 'resolve', ids: [record.id], padding: 'x'.repeat(140_000) })
+  const oversized = await post(address.port, service.token, { action: 'resolve', ids: [record.id], padding: 'x'.repeat(2 * 1024 * 1024 + 1) })
   expect(oversized.status).toBe(413)
 })
 
@@ -176,6 +176,100 @@ test('resolve 支持按次覆盖片段行数，非法值返回 400', async () =>
   const invalid = await post(address.port, service.token, { action: 'resolve', ids: [record.id], surroundingLines: -1 })
   expect(invalid.status).toBe(400)
   expect(invalid.body.error).toBe('invalid-surrounding-lines')
+})
+
+test('copy 动作把最终 Markdown 与标注交给 onCopy 钩子，钩子异步失败只打印控制台', async () => {
+  const root = await fixture()
+  const payloads: CopyPayload[] = []
+  let rejectHook: ((error: Error) => void) | undefined
+  const service = createSourceService({
+    index: createSourceIndex(),
+    roots: [root],
+    projectRoot: root,
+    readSource: () => undefined,
+    onCopy: (payload) => {
+      payloads.push(payload)
+      return new Promise<void>((_, reject) => {
+        rejectHook = reject
+      })
+    },
+  })
+  const http = createHttpServer(service.middleware)
+  const address = await listen(http)
+  cleanups.push(async () => {
+    service.close()
+    await close(http)
+    await rm(root, { recursive: true, force: true })
+  })
+
+  const annotations = [{ id: 'a1', question: '改个颜色', targets: [] }]
+  const fields = { sourceLocation: true, sourceSnippet: true, className: true, text: true, domPath: false }
+  // 载荷合法即响应 200，钩子挂起也不阻塞浏览器
+  const reported = await post(address.port, service.token, { action: 'copy', markdown: '# MD', annotations, fields })
+  expect(reported.status).toBe(200)
+  expect(reported.body).toEqual({ ok: true })
+  expect(payloads).toEqual([{ markdown: '# MD', annotations, fields }])
+
+  // 钩子异步失败不影响已发出的响应，只输出到控制台
+  const errors: unknown[][] = []
+  const spy = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => errors.push(args))
+  rejectHook!(new Error('boom'))
+  await new Promise((resolve) => setImmediate(resolve))
+  expect(errors[0]?.[0]).toBe('[annotai] onCopy hook failed:')
+  spy.mockRestore()
+
+  // 载荷缺字段或字段类型不对时拒收
+  const invalid = await post(address.port, service.token, { action: 'copy', annotations, fields })
+  expect(invalid.status).toBe(400)
+  expect(invalid.body.error).toBe('invalid-copy')
+  const wrongAnnotations = await post(address.port, service.token, { action: 'copy', markdown: '# MD', annotations: 'x' })
+  expect(wrongAnnotations.status).toBe(400)
+  expect(wrongAnnotations.body.error).toBe('invalid-copy')
+})
+
+test('未配置 onCopy 钩子时，copy 动作返回 400', async () => {
+  const root = await fixture()
+  const service = createSourceService({ index: createSourceIndex(), roots: [root], projectRoot: root, readSource: () => undefined })
+  const http = createHttpServer(service.middleware)
+  const address = await listen(http)
+  cleanups.push(async () => {
+    service.close()
+    await close(http)
+    await rm(root, { recursive: true, force: true })
+  })
+
+  const disabled = await post(address.port, service.token, { action: 'copy', markdown: '# MD', annotations: [] })
+  expect(disabled.status).toBe(400)
+  expect(disabled.body.error).toBe('copy-hook-disabled')
+})
+
+test('maxBodyBytes 可配置：小上限对所有动作返回 413，非法值创建即抛错', async () => {
+  const root = await fixture()
+  const service = createSourceService({
+    index: createSourceIndex(),
+    roots: [root],
+    projectRoot: root,
+    readSource: () => undefined,
+    onCopy: () => {},
+    maxBodyBytes: 64,
+  })
+  const http = createHttpServer(service.middleware)
+  const address = await listen(http)
+  cleanups.push(async () => {
+    service.close()
+    await close(http)
+    await rm(root, { recursive: true, force: true })
+  })
+
+  // copy 与 resolve 走同一上限；流式累计与 content-length 预检任一命中即 413
+  const copy = await post(address.port, service.token, { action: 'copy', markdown: 'x'.repeat(128), annotations: [] })
+  expect(copy.status).toBe(413)
+  const resolve = await post(address.port, service.token, { action: 'resolve', ids: ['a'], padding: 'x'.repeat(128) })
+  expect(resolve.status).toBe(413)
+
+  const base = { index: createSourceIndex(), roots: [root], projectRoot: root, readSource: () => undefined }
+  expect(() => createSourceService({ ...base, maxBodyBytes: 0 })).toThrow()
+  expect(() => createSourceService({ ...base, maxBodyBytes: 1.5 })).toThrow()
 })
 
 function recordFor(file: string, source: string, id: string): SourceRecord {
