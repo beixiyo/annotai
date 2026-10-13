@@ -11,7 +11,7 @@ test('组件使用处路径落在组件根元素上，与定义处标注共存',
   expect(await faq.getAttribute('data-annotai-use-path')).toMatch(/src\/App\.tsx:16:9$/)
 })
 
-test('client-side filtering and details toggling work with source markers present', async ({ page }) => {
+test('客户端筛选与详情切换在存在源码标记时正常工作', async ({ page }) => {
   await page.goto('/')
   const search = page.getByRole('searchbox', { name: '搜索常见问题', exact: true })
   await search.fill('完全不存在的关键词')
@@ -30,7 +30,7 @@ test('client-side filtering and details toggling work with source markers presen
   await expect(first).not.toHaveAttribute('open')
 })
 
-test('repeated card instances share one JSX location and keep their own text in Markdown', async ({ page }) => {
+test('重复卡片实例共用一个 JSX 位置，且在 Markdown 中保留各自文本', async ({ page }) => {
   await page.goto('/')
   const first = page.getByRole('heading', { name: '框选标注', exact: true })
   const second = page.getByRole('heading', { name: '明文位置', exact: true })

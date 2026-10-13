@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { closePanel, copyMarkdown, launcher, questionBox } from './helpers.js'
 import { queryNvim } from './nvim.js'
 
-test('records two questions, edits them, copies Markdown and restores page interaction', async ({ page }) => {
+test('记录两组问题、编辑、复制 Markdown 并恢复页面交互', async ({ page }) => {
   await page.goto('/')
   const featureTitle = page.getByRole('heading', { name: '框选标注', exact: true })
   await launcher(page).click()
@@ -35,7 +35,7 @@ test('records two questions, edits them, copies Markdown and restores page inter
   await expect(page.getByRole('textbox', { name: '编辑第 2 组问题', exact: true })).toHaveCount(0)
 })
 
-test('launcher can be dragged and remembers the position across reloads', async ({ page }) => {
+test('launcher 可拖拽，且刷新后记住位置', async ({ page }) => {
   await page.goto('/')
   const launcher = page.getByRole('button', { name: '源码标注', exact: true })
   const before = await launcher.boundingBox()
@@ -58,7 +58,7 @@ test('launcher can be dragged and remembers the position across reloads', async 
   expect(restored!.y).toBeCloseTo(dragged!.y, 1)
 })
 
-test('panel stays inside the viewport after opening from a dragged position', async ({ page }) => {
+test('从拖拽后的位置打开面板时保持视口内', async ({ page }) => {
   await page.goto('/')
   const viewport = page.viewportSize()!
   const launcher = page.getByRole('button', { name: '源码标注', exact: true })
@@ -82,7 +82,7 @@ test('panel stays inside the viewport after opening from a dragged position', as
   expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height)
 })
 
-test('Alt+Shift click opens the DOM-declared location in the real Neovim instance', async ({ page }) => {
+test('Alt+Shift 点击跳转到真实 Neovim 实例中 DOM 声明的位置', async ({ page }) => {
   await page.goto('/')
   // FeatureCard 的标题行是纯 ASCII，UTF-8 字节列与 UTF-16 列一致，可与 Neovim 光标逐项比对
   const target = page.getByRole('heading', { name: '明文位置', exact: true })

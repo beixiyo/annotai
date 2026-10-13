@@ -83,8 +83,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('source service request lifecycle', () => {
-  it('keeps resolving the draft target when Alt+Shift opens another source meanwhile', async () => {
+describe('源码服务请求生命周期', () => {
+  it('Alt+Shift 打开另一个源码时，仍继续解析原草稿目标', async () => {
     const selected = externalTarget('selected')
     const jumped = externalTarget('jumped')
     let resolveSelection: (response: Response) => void = () => {}
@@ -113,7 +113,7 @@ describe('source service request lifecycle', () => {
     expect(writeText.mock.calls[0][0]).toContain('跳转后输入的问题')
   })
 
-  it('maps a non-JSON error page to the localized service failure message', async () => {
+  it('非 JSON 错误页面映射为本地化的服务失败消息', async () => {
     const target = externalTarget('proxied')
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: false,
@@ -128,7 +128,7 @@ describe('source service request lifecycle', () => {
     expect(panel().textContent).not.toContain('Unexpected token')
   })
 
-  it('names the stale annotation when copy verification returns 409 with its id', async () => {
+  it('copy 校验返回 409 时，报出带 id 的过期标注', async () => {
     const first = externalTarget('first')
     const second = externalTarget('second')
     let verifying = false

@@ -105,8 +105,8 @@ afterEach(async () => {
   await setReducedMotion('no-preference')
 })
 
-describe('panel transition', () => {
-  it('interpolates size in both directions and continues from the current rect on quick reversal', async () => {
+describe('面板过渡动画', () => {
+  it('双向插值尺寸，快速反向时从当前矩形继续', async () => {
     mount()
     const target = panel()
     const closed = rectOf(target)
@@ -142,7 +142,7 @@ describe('panel transition', () => {
     expect(target.getAnimations({ subtree: true })).toHaveLength(0)
   })
 
-  it('drops the running transition on resize and leaves no surface or animation behind', async () => {
+  it('resize 时丢弃进行中的过渡，不留残留表面或动画', async () => {
     mount()
     const target = panel()
     const closed = rectOf(target)
@@ -159,8 +159,8 @@ describe('panel transition', () => {
   })
 })
 
-describe('motion lifecycle', () => {
-  it('uses real WAAPI, cancels on reopen, honors reduced motion at runtime and cleans up on dispose', async () => {
+describe('motion 生命周期', () => {
+  it('使用真实 WAAPI，重新打开时取消，运行时遵循 reduced motion，dispose 时清理', async () => {
     const dispose = mount()
     click('toggle-panel')
     const opening = panel().getAnimations().map((animation) => (animation.effect as KeyframeEffect).getKeyframes())
@@ -188,14 +188,14 @@ describe('motion lifecycle', () => {
     expect(target.getAnimations()).toHaveLength(0)
   })
 
-  it('never animates when animation is disabled explicitly', () => {
+  it('显式禁用动画时不做任何动画', () => {
     mount({ animation: false })
     click('toggle-panel')
     expect(panel().getAnimations({ subtree: true })).toHaveLength(0)
   })
 })
 
-describe('highlight transition', () => {
+describe('高亮过渡', () => {
   function targets() {
     const list: HTMLElement[] = []
     for (let index = 0; index < 3; index += 1) {
@@ -212,7 +212,7 @@ describe('highlight transition', () => {
     return list
   }
 
-  it('reuses one box, continues from the current rect when retargeted mid-animation and snaps on scroll', async () => {
+  it('复用同一个盒子，动画中途重定目标时从当前矩形继续，滚动时直接吸附', async () => {
     const [first, second, third] = targets()
     window.scrollTo(0, 0)
     await nextFrames()
@@ -252,7 +252,7 @@ describe('highlight transition', () => {
     expect(box.getAnimations()).toHaveLength(0)
   })
 
-  it('positions directly under reduced motion and removes boxes on close', async () => {
+  it('reduced motion 下直接定位，关闭时移除盒子', async () => {
     const [first] = targets()
     mount()
     click('toggle-panel')

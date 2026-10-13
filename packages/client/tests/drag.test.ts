@@ -57,8 +57,8 @@ afterEach(() => {
   document.documentElement.style.userSelect = ''
 })
 
-describe('panel drag', () => {
-  it('keeps dragging and persists the final position when a render lands mid-drag', async () => {
+describe('面板拖拽', () => {
+  it('渲染插入在拖拽过程中时，继续拖拽并持久化最终位置', async () => {
     // 默认视口比展开面板窄，水平方向没有拖动余量
     await page.viewport(1280, 800)
     mount()
@@ -87,8 +87,8 @@ describe('panel drag', () => {
   })
 })
 
-describe('launcher drag', () => {
-  it('does not swallow the next real click when the post-drag click never arrives', async () => {
+describe('launcher 拖拽', () => {
+  it('拖拽后的点击事件未到达时，不吞掉下一次真实点击', async () => {
     mount()
     const launcher = query('[data-action="toggle-panel"]')
 

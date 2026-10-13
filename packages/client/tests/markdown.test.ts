@@ -24,7 +24,7 @@ function target(id: string, snippet: string, overrides: Partial<Annotation['targ
 }
 
 describe('annotationsToMarkdown', () => {
-  it('exports multiple annotations and removes duplicate captures', () => {
+  it('导出多条标注并去除重复捕获', () => {
     const annotation: Annotation = {
       id: 'a',
       question: '调整按钮间距',
@@ -40,7 +40,7 @@ describe('annotationsToMarkdown', () => {
     expect(markdown.match(/### 目标/g)).toHaveLength(3)
   })
 
-  it('supports disabling each context field', () => {
+  it('支持关闭各个上下文字段', () => {
     const markdown = annotationsToMarkdown([{ id: 'a', question: 'q', targets: [target('x', 'const x = 1')] }], {
       locale: 'zh',
       sourceLocation: false,
@@ -52,12 +52,12 @@ describe('annotationsToMarkdown', () => {
     expect(markdown).toBe('# 源码标注\n\n## 标注 1\n问题：q\n\n### 目标 1\n')
   })
 
-  it('chooses a longer fence when a snippet contains backticks', () => {
+  it('代码片段包含反引号时选择更长的围栏', () => {
     const markdown = annotationsToMarkdown([{ id: 'a', question: '保留代码', targets: [target('x', 'const x = ```\nreturn x')] }], { locale: 'zh' })
     expect(markdown).toContain('````\nconst x = ```\nreturn x\n````')
   })
 
-  it('keeps special text as content and includes configured metadata', () => {
+  it('特殊文本保留为内容，并包含配置的元数据', () => {
     const markdown = annotationsToMarkdown([{ id: 'a', question: '显示 `x` 与 # 标签', targets: [target('x', '')] }], {
       locale: 'zh' as const,
       sourceSnippet: false,

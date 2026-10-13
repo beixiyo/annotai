@@ -60,8 +60,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('session interactions', () => {
-  it('swallows clicks on unmarked page elements while selecting', () => {
+describe('会话交互', () => {
+  it('框选时吞掉未标注页面元素的点击', () => {
     mount()
     click(action('toggle-panel')!)
     expect(action('toggle-selection')!.getAttribute('aria-pressed')).toBe('true')
@@ -79,7 +79,7 @@ describe('session interactions', () => {
     expect(event.defaultPrevented).toBe(true)
   })
 
-  it('lets Escape from a page input reach the app while the panel is open', async () => {
+  it('面板打开时，页面输入框中的 Escape 仍可达应用', async () => {
     mount()
     click(action('toggle-panel')!)
     click(action('toggle-selection')!)
@@ -101,7 +101,7 @@ describe('session interactions', () => {
     }
   })
 
-  it('ignores Escape during IME composition inside the panel', async () => {
+  it('面板内输入法组词期间忽略 Escape', async () => {
     mount()
     click(action('toggle-panel')!)
     click(action('toggle-selection')!)
@@ -111,7 +111,7 @@ describe('session interactions', () => {
     expect(action('close-panel')).toBeTruthy()
   })
 
-  it('finishes a drag that ends over the panel instead of leaving the drag box behind', () => {
+  it('拖拽结束在面板上方时完成拖拽，而不是留下拖拽框', () => {
     mount()
     click(action('toggle-panel')!)
     pointer('pointerdown', document.body, 10, 10)
@@ -125,7 +125,7 @@ describe('session interactions', () => {
     expect(panel().querySelector('.annotai-drag-box')).toBeNull()
   })
 
-  it('clears the hotkey preview highlight when the window loses focus', () => {
+  it('窗口失焦时清除热键预览高亮', () => {
     const target = externalTarget('preview')
     mount()
     target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, altKey: true, shiftKey: true }))
@@ -135,7 +135,7 @@ describe('session interactions', () => {
     expect(panel().querySelector('.annotai-highlight.hovered')).toBeNull()
   })
 
-  it('selects the nearest use-path element instead of a distant marked ancestor', () => {
+  it('选择最近的使用处路径元素，而不是远处的已标注祖先', () => {
     mount()
     // 模拟预构建组件库渲染的子树：内部无定义处标记，根上只有使用处明文路径
     const root = document.createElement('div')

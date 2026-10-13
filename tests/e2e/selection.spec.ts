@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { closePanel, copyMarkdown, launcher, saveQuestion } from './helpers.js'
 
-test('drag selection keeps only the card, supports parent/child and locates Portal content', async ({ page }) => {
+test('框选只保留卡片，支持父子层级选择并定位 Portal 内容', async ({ page }) => {
   await page.clock.install()
   await page.goto('/')
   await launcher(page).click()
@@ -39,7 +39,7 @@ test('drag selection keeps only the card, supports parent/child and locates Port
   await closePanel(page)
 })
 
-test('editable controls never trigger source requests with the hot keys', async ({ page }) => {
+test('按住热键时，可编辑控件不会触发源码请求', async ({ page }) => {
   await page.goto('/')
   let requests = 0
   page.on('request', (request) => {

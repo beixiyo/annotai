@@ -74,8 +74,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('annotai host event boundary', () => {
-  it('keeps keys typed into the panel textarea away from page shortcuts while Escape still closes selection', async () => {
+describe('annotai 宿主事件边界', () => {
+  it('面板 textarea 中的按键不触发页面快捷键，Escape 仍可关闭框选', async () => {
     const target = externalTarget('typing-1')
     mockSources('typing-1')
     mounted.push(mountAnnotai(config))
@@ -96,7 +96,7 @@ describe('annotai host event boundary', () => {
     await waitFor(() => action('toggle-selection').getAttribute('aria-pressed') === 'false')
   })
 
-  it('does not fire page click-outside listeners for clicks inside the panel', async () => {
+  it('面板内部的点击不触发页面的 click-outside 监听', async () => {
     mounted.push(mountAnnotai(config))
     const received = listen(document, ['pointerdown', 'mousedown', 'click', 'focusin'])
     // 页面自身的点击不受影响（面板打开后会进入选择模式接管页面点击，故先验证）
@@ -112,7 +112,7 @@ describe('annotai host event boundary', () => {
     expect(received).toEqual([])
   })
 
-  it('keeps the hover preview card next to its element when the page scrolls', async () => {
+  it('页面滚动时，悬浮预览卡片保持跟随其元素', async () => {
     document.body.style.height = '3000px'
     const target = externalTarget('scroll-1')
     target.style.marginTop = '200px'
@@ -129,7 +129,7 @@ describe('annotai host event boundary', () => {
     expect(Number.parseFloat(card()!.style.top)).toBe(Math.round(target.getBoundingClientRect().top))
   })
 
-  it('aborts an in-flight hover preview request on dispose', async () => {
+  it('dispose 时中止进行中的悬浮预览请求', async () => {
     const target = externalTarget('dispose-1')
     let signal: AbortSignal | undefined
     vi.spyOn(globalThis, 'fetch').mockImplementation((_input, init) => {
