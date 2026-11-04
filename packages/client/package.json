@@ -1,6 +1,6 @@
 {
   "name": "@annotai/client",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -16,13 +16,12 @@
   },
   "dependencies": {
     "@annotai/protocol": "workspace:*",
+    "@tanstack/highlight": "1.2.11",
     "lit": "^3.3.3",
-    "motion": "^13.2.0",
-    "prismjs": "^1.30.0"
+    "motion": "^13.2.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
-    "@types/prismjs": "^1.26.6",
     "@vitest/browser-playwright": "4.1.11",
     "playwright": "1.63.0",
     "tailwindcss": "^4.3.3",

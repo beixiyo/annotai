@@ -9,12 +9,11 @@
     "record:demo": "node scripts/record-demo.ts"
   },
   "dependencies": {
-    "prismjs": "^1.30.0",
+    "@tanstack/highlight": "1.2.11",
     "solid-js": "^1.9.15"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
-    "@types/prismjs": "^1.26.6",
     "annotai": "workspace:*",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",

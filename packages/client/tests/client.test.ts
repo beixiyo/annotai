@@ -680,15 +680,15 @@ describe('mountAnnotai 浏览器行为', () => {
     await waitFor(() => panel().querySelector('.annotai-hover-preview') !== null)
     const code = panel().querySelector('.annotai-hover-preview pre')!
     // 关键字与字符串有着色 token
-    expect(code.querySelectorAll('.token.keyword, .token.string').length).toBeGreaterThan(0)
+    expect(code.querySelectorAll('.th-keyword, .th-string').length).toBeGreaterThan(0)
     // 跨行注释的每一行都保留着色，而不是只有首行
     const rows = [...code.children]
-    expect(rows[0].querySelector('.token.comment')).toBeTruthy()
-    expect(rows[1].querySelector('.token.comment')).toBeTruthy()
-    expect(rows[2].querySelector('.token.comment')).toBeTruthy()
+    expect(rows[0].querySelector('.th-comment')).toBeTruthy()
+    expect(rows[1].querySelector('.th-comment')).toBeTruthy()
+    expect(rows[2].querySelector('.th-comment')).toBeTruthy()
     // 高亮行与 token 着色共存：行青景与 span 颜色叠加
     expect(rows[3].className).toContain('annotai-preview-row-active')
-    expect(rows[3].querySelector('.token.string')).toBeTruthy()
+    expect(rows[3].querySelector('.th-string')).toBeTruthy()
   })
 
   it('未知文件扩展名回退为纯文本', async () => {
@@ -700,7 +700,7 @@ describe('mountAnnotai 浏览器行为', () => {
     target.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, altKey: true, shiftKey: true }))
     await waitFor(() => panel().querySelector('.annotai-hover-preview') !== null)
     const code = panel().querySelector('.annotai-hover-preview pre')!
-    expect(code.querySelectorAll('.token').length).toBe(0)
+    expect(code.querySelectorAll('.th-token').length).toBe(0)
     expect(code.textContent).toContain('data-annotai="hover-plain"')
   })
 

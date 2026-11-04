@@ -15,87 +15,68 @@
   background: var(--sn-preview-active);
 }
 
-/* 语法高亮 token 色板：与编辑器观感一致 */
-.annotai-hover-preview .token.comment,
-.annotai-hover-preview .token.prolog,
-.annotai-hover-preview .token.doctype,
-.annotai-hover-preview .token.cdata {
+/* 语法高亮 token 色板：TanStack Highlight 的 th-token span，与编辑器观感一致 */
+.annotai-hover-preview .th-comment {
   color: var(--sn-tok-comment);
   font-style: italic;
 }
 
-.annotai-hover-preview .token.keyword,
-.annotai-hover-preview .token.atrule,
-.annotai-hover-preview .token.important {
+.annotai-hover-preview .th-keyword {
   color: var(--sn-tok-keyword);
   font-style: italic;
 }
 
-.annotai-hover-preview .token.string,
-.annotai-hover-preview .token.char,
-.annotai-hover-preview .token.attr-value,
-.annotai-hover-preview .token.template-string {
+.annotai-hover-preview .th-string,
+.annotai-hover-preview .th-inserted,
+.annotai-hover-preview .th-link {
   color: var(--sn-tok-string);
 }
 
-.annotai-hover-preview .token.number,
-.annotai-hover-preview .token.boolean {
+.annotai-hover-preview .th-number {
   color: var(--sn-tok-number);
 }
 
-.annotai-hover-preview .token.function {
+.annotai-hover-preview .th-function,
+.annotai-hover-preview .th-heading {
   color: var(--sn-tok-function);
 }
 
-.annotai-hover-preview .token.class-name,
-.annotai-hover-preview .token.maybe-class-name {
+.annotai-hover-preview .th-type {
   color: var(--sn-tok-class);
 }
 
-.annotai-hover-preview .token.operator,
-.annotai-hover-preview .token.punctuation {
+.annotai-hover-preview .th-operator {
   color: var(--sn-tok-operator);
 }
 
-/* JSX/TSX：标签名青绿（@tag.tsx = type），尖括号淡蓝（@tag.delimiter.tsx = blend(blue 0.7, bg)）；
-   须置于通用 punctuation 之后，双类同 specificity 由后者覆盖 */
-.annotai-hover-preview .token.tag {
+.annotai-hover-preview .th-tag {
   color: var(--sn-tok-tag);
 }
 
-.annotai-hover-preview .token.tag.punctuation {
-  color: var(--sn-tok-tag-punct);
-}
-
-.annotai-hover-preview .token.attr-equals {
-  color: var(--sn-tok-operator);
-}
-
-/* CSS 选择器 */
-.annotai-hover-preview .token.selector {
+.annotai-hover-preview .th-selector {
   color: var(--sn-tok-selector);
 }
 
-.annotai-hover-preview .token.attr-name,
-.annotai-hover-preview .token.property {
+.annotai-hover-preview .th-attr,
+.annotai-hover-preview .th-property {
   color: var(--sn-tok-attr);
 }
 
-.annotai-hover-preview .token.variable {
+.annotai-hover-preview .th-variable {
   color: var(--sn-tok-variable);
 }
 
-.annotai-hover-preview .token.constant {
+.annotai-hover-preview .th-literal {
   color: var(--sn-tok-constant);
 }
 
-.annotai-hover-preview .token.builtin {
+.annotai-hover-preview .th-command {
   color: var(--sn-tok-builtin);
 }
 
-/* 覆盖区：继承 tag 的嵌套 token 须提权，否则被后置的 tag 规则盖住 */
-.annotai-hover-preview .token.attr-value:not(.punctuation) {
-  color: var(--sn-tok-string);
+/* frontmatter / pragma 与旧版 prolog 同归注释色 */
+.annotai-hover-preview .th-meta {
+  color: var(--sn-tok-comment);
 }
 
 @theme inline {
@@ -138,24 +119,24 @@
   --sn-highlight-label-hover: #975300;
   --sn-drag-line: #3478f6;
   --sn-drag-bg: #3478f612;
-  /* 悬停预览 */
-  --sn-preview-bg: #1e1e2e;
-  --sn-preview-active: #313244;
-  /* 语法高亮 token */
-  --sn-tok-comment: #7f848e;
-  --sn-tok-keyword: #c678dd;
-  --sn-tok-string: #98c379;
-  --sn-tok-number: #d19a66;
-  --sn-tok-function: #4aa5f0;
-  --sn-tok-class: #4ec9b0;
-  --sn-tok-operator: #c2c2c2;
-  --sn-tok-tag: #4ec9b0;
-  --sn-tok-tag-punct: #3d7db6;
-  --sn-tok-selector: #7d99db;
-  --sn-tok-attr: #d19a66;
-  --sn-tok-variable: #e06c75;
-  --sn-tok-constant: #e4bf7b;
-  --sn-tok-builtin: #e5c07b;
+  /* 悬停预览（浅色预览底与 token 同基调） */
+  --sn-preview-bg: #f6f6f6;
+  --sn-preview-active: #e6e9ec;
+  /* 语法高亮 token：浅色为深色原色的同色系派生（预览底上 ≥4.5:1） */
+  --sn-tok-comment: #676b74;
+  --sn-tok-keyword: #a933cc;
+  --sn-tok-string: #507635;
+  --sn-tok-number: #955f2d;
+  --sn-tok-function: #106ebc;
+  --sn-tok-class: #257968;
+  --sn-tok-operator: #636d78;
+  --sn-tok-tag: #257968;
+  --sn-tok-tag-punct: #366fa2;
+  --sn-tok-selector: #3d67c9;
+  --sn-tok-attr: #955f2d;
+  --sn-tok-variable: #cc2b38;
+  --sn-tok-constant: #8c651d;
+  --sn-tok-builtin: #8d651c;
   color-scheme: light;
   color: var(--sn-text);
   font: 13px/1.5 var(--sn-font);
@@ -175,6 +156,23 @@
     --sn-on-primary: #202020;
     --sn-focus: #717171;
     --sn-shadow: 0 16px 60px #00000040, 0 2px 8px #00000020;
+    /* 悬停预览：深色原色（catppuccin 系） */
+    --sn-preview-bg: #1e1e2e;
+    --sn-preview-active: #313244;
+    --sn-tok-comment: #7f848e;
+    --sn-tok-keyword: #c678dd;
+    --sn-tok-string: #98c379;
+    --sn-tok-number: #d19a66;
+    --sn-tok-function: #4aa5f0;
+    --sn-tok-class: #4ec9b0;
+    --sn-tok-operator: #c2c2c2;
+    --sn-tok-tag: #4ec9b0;
+    --sn-tok-tag-punct: #3d7db6;
+    --sn-tok-selector: #7d99db;
+    --sn-tok-attr: #d19a66;
+    --sn-tok-variable: #e06c75;
+    --sn-tok-constant: #e4bf7b;
+    --sn-tok-builtin: #e5c07b;
     color-scheme: dark;
   }
 }

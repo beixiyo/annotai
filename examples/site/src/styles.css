@@ -118,24 +118,24 @@ body {
   }
 }
 
-/* QuickStart 代码高亮：黑白灰基调上的柔和语义色，浅深双色自适应 */
+/* QuickStart 代码高亮：与悬停预览同源色板（暗色原色 + 浅色同色系派生），浅深双色自适应 */
 :root {
-  --tok-keyword: #cf222e;
-  --tok-string: #0a3069;
-  --tok-function: #8250df;
-  --tok-class: #953800;
-  --tok-comment: #6e7781;
-  --tok-punct: #57606a;
+  --tok-keyword: #a933cc;
+  --tok-string: #507635;
+  --tok-function: #106ebc;
+  --tok-class: #257968;
+  --tok-comment: #676b74;
+  --tok-punct: #636d78;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --tok-keyword: #ff7b72;
-    --tok-string: #a5d6ff;
-    --tok-function: #d2a8ff;
-    --tok-class: #ffa657;
-    --tok-comment: #8b949e;
-    --tok-punct: #c9d1d9;
+    --tok-keyword: #c678dd;
+    --tok-string: #98c379;
+    --tok-function: #4aa5f0;
+    --tok-class: #4ec9b0;
+    --tok-comment: #7f848e;
+    --tok-punct: #c2c2c2;
   }
 }
 
@@ -143,29 +143,30 @@ body {
   color: var(--ink);
 }
 
-.token.keyword {
+.th-keyword {
   color: var(--tok-keyword);
 }
 
-.token.string {
+.th-string,
+.th-inserted,
+.th-link {
   color: var(--tok-string);
 }
 
-.token.function,
-.token.method {
+.th-function,
+.th-heading {
   color: var(--tok-function);
 }
 
-.token.class-name {
+.th-type {
   color: var(--tok-class);
 }
 
-.token.comment {
+.th-comment {
   color: var(--tok-comment);
   font-style: italic;
 }
 
-.token.punctuation,
-.token.operator {
+.th-operator {
   color: var(--tok-punct);
 }

@@ -2,7 +2,7 @@
 import type { SourceContext } from '@annotai/protocol'
 import { element, sourceRefOf } from '../dom.js'
 import type { SessionContext } from './context.js'
-import { grammarFor, highlightLines } from './highlight.js'
+import { highlightLines, languageFor } from './highlight.js'
 import { request } from './requests.js'
 
 /** 普通悬停后显示预览的停留延时（毫秒）；热键按下时跳过 */
@@ -151,12 +151,12 @@ function appendSnippetRows(code: HTMLElement, context: SourceContext) {
   const first = context.source.start.line - context.startLine
   const last = context.source.end.line - context.startLine
   // 语法高亮：已知扩展名逐行输出转义 HTML，未知扩展退回纯文本
-  const grammar = grammarFor(context.path)
-  const lines = grammar ? highlightLines(context.snippet, grammar) : context.snippet.split('\n')
+  const language = languageFor(context.path)
+  const lines = language ? highlightLines(context.snippet, language) : context.snippet.split('\n')
   lines.forEach((line, index) => {
     const highlighted = index >= first && index <= last
     const row = element('div', highlighted ? 'annotai-preview-row-active px-2 -mx-2' : 'px-2 -mx-2')
-    if (grammar) row.innerHTML = line.length > 0 ? line : ' '
+    if (language) row.innerHTML = line.length > 0 ? line : ' '
     else row.textContent = line.length > 0 ? line : ' '
     code.append(row)
   })
